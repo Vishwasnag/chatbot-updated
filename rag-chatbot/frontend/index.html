@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reading Room — Document Q&A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2A38;
+    --paper:#EDEAE2;
+    --paper-dim:#E2DED2;
+    --panel:#22323F;
+    --teal:#3E7C74;
+    --teal-bright:#5AA79C;
+    --brass:#9C8A54;
+    --line:#C9C3B4;
+    --text:#26221B;
+    --text-dim:#5C5648;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--ink);
+    font-family:'Inter',sans-serif;
+    color:var(--text);
+    display:flex;
+    height:100vh;
+    overflow:hidden;
+  }
+
+  /* ---- Sidebar: the "shelf" ---- */
+  #sidebar{
+    width:280px;
+    flex-shrink:0;
+    background:var(--panel);
+    color:var(--paper);
+    display:flex;
+    flex-direction:column;
+    padding:22px 18px;
+  }
+  #sidebar h1{
+    font-family:'Newsreader',serif;
+    font-weight:600;
+    font-size:22px;
+    margin:0 0 2px;
+    color:#fff;
+  }
+  #sidebar .sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.06em;
+    color:var(--teal-bright);
+    text-transform:uppercase;
+    margin-bottom:24px;
+  }
+  #dropzone{
+    border:1.5px dashed rgba(255,255,255,0.25);
+    border-radius:6px;
+    padding:18px 12px;
+    text-align:center;
+    font-size:13px;
+    color:rgba(255,255,255,0.7);
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  #dropzone:hover, #dropzone.drag{
+    border-color:var(--teal-bright);
+    background:rgba(90,167,156,0.08);
+  }
+  #dropzone strong{color:#fff; display:block; margin-bottom:4px; font-size:14px;}
+  #fileInput{display:none;}
+  #uploadStatus{font-size:12px; margin-top:10px; color:rgba(255,255,255,0.55); font-family:'IBM Plex Mono',monospace; min-height:16px;}
+
+  #docList{
+    margin-top:22px;
+    flex:1;
+    overflow-y:auto;
+  }
+  #docList .label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:rgba(255,255,255,0.45);
+    margin-bottom:10px;
+  }
+  .doc-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    padding:8px 0;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+    color:rgba(255,255,255,0.85);
+    word-break:break-word;
+  }
+  .doc-item .dot{width:6px;height:6px;border-radius:50%;background:var(--teal-bright);flex-shrink:0;}
+
+  /* ---- Main chat panel ---- */
+  #main{
+    flex:1;
+    background:var(--paper);
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+  }
+  #chatHeader{
+    padding:20px 32px;
+    border-bottom:1px solid var(--line);
+    font-family:'Newsreader',serif;
+    font-size:19px;
+    font-style:italic;
+    color:var(--text-dim);
+  }
+  #messages{
+    flex:1;
+    overflow-y:auto;
+    padding:28px 32px;
+    display:flex;
+    flex-direction:column;
+    gap:22px;
+  }
+  .msg{max-width:720px;}
+  .msg.user{align-self:flex-end;}
+  .msg.bot{align-self:flex-start;}
+
+  .bubble{
+    padding:14px 18px;
+    border-radius:10px;
+    line-height:1.55;
+    font-size:15px;
+    white-space:pre-wrap;
+  }
+  .msg.user .bubble{
+    background:var(--ink);
+    color:var(--paper);
+    border-bottom-right-radius:2px;
+  }
+  .msg.bot .bubble{
+    background:#fff;
+    border:1px solid var(--line);
+    border-bottom-left-radius:2px;
+  }
+
+  .sources{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:10px;
+  }
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:4px;
+    width:190px;
+    font-size:12px;
+    cursor:pointer;
+    position:relative;
+    overflow:hidden;
+    transition:transform .12s;
+  }
+  .card:hover{transform:translateY(-2px);}
+  .card::after{
+    content:"";
+    position:absolute; top:0; right:0;
+    border-width:0 12px 12px 0;
+    border-style:solid;
+    border-color:transparent var(--paper-dim) transparent transparent;
+  }
+  .card .stamp{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    letter-spacing:.04em;
+    background:var(--panel);
+    color:var(--teal-bright);
+    padding:6px 8px;
+    text-transform:uppercase;
+  }
+  .card img{width:100%; height:80px; object-fit:cover; display:block; border-bottom:1px solid var(--line);}
+  .card .snippet{
+    padding:8px;
+    color:var(--text-dim);
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .18s ease;
+  }
+  .card.open .snippet{max-height:160px;}
+
+  #composer{
+    padding:18px 32px 26px;
+    border-top:1px solid var(--line);
+    display:flex;
+    gap:10px;
+  }
+  #composer input{
+    flex:1;
+    padding:13px 16px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:15px;
+    font-family:'Inter',sans-serif;
+    background:#fff;
+  }
+  #composer input:focus{outline:2px solid var(--teal-bright); outline-offset:1px;}
+  #composer button{
+    padding:0 22px;
+    background:var(--teal);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    font-size:15px;
+    font-weight:500;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  #composer button:hover{background:var(--teal-bright);}
+  #composer button:disabled{background:#aaa; cursor:not-allowed;}
+
+  .typing{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text-dim);}
+  .empty-hint{
+    color:var(--text-dim);
+    font-family:'Newsreader',serif;
+    font-style:italic;
+    font-size:16px;
+    margin:auto;
+    text-align:center;
+    max-width:360px;
+  }
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.15); border-radius:4px;}
+</style>
+</head>
+<body>
+
+  <div id="sidebar">
+    <h1>Reading Room</h1>
+    <div class="sub">Document Q&amp;A</div>
+
+    <div id="dropzone">
+      <strong>Add documents</strong>
+      PDF, DOCX, TXT, or images — drop here or click to browse
+    </div>
+    <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp">
+    <div id="uploadStatus"></div>
+
+    <div id="docList">
+      <div class="label">Indexed sources</div>
+      <div id="docItems"></div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="chatHeader">Ask anything about what's on the shelf.</div>
+    <div id="messages">
+      <div class="empty-hint">Upload a document on the left, then ask a question here.<br>Answers are grounded in your files — text and images both.</div>
+    </div>
+    <div id="composer">
+      <input type="text" id="input" placeholder="Ask a question about your documents…" autocomplete="off">
+      <button id="sendBtn">Ask</button>
+    </div>
+  </div>
+
+<script>
+const API = ""; // same origin as this page
+
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const uploadStatus = document.getElementById('uploadStatus');
+const docItems = document.getElementById('docItems');
+
+function clearEmptyHint(){
+  const hint = messagesEl.querySelector('.empty-hint');
+  if(hint) hint.remove();
+}
+
+function addMessage(role, text){
+  clearEmptyHint();
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + role;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  messagesEl.appendChild(wrap);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return wrap;
+}
+
+function addSources(wrap, sources){
+  if(!sources || sources.length === 0) return;
+  const box = document.createElement('div');
+  box.className = 'sources';
+  sources.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const loc = s.page ? `p.${s.page}` : (s.type === 'image' ? 'image' : 'text');
+    card.innerHTML = `
+      <div class="stamp">${s.source || 'source'} · ${loc}</div>
+      ${s.image_path ? `<img src="${imgUrl(s.image_path)}" loading="lazy">` : ''}
+      <div class="snippet">${escapeHtml(s.snippet || '')}</div>
+    `;
+    card.addEventListener('click', () => card.classList.toggle('open'));
+    box.appendChild(card);
+  });
+  wrap.appendChild(box);
+}
+
+function imgUrl(path){
+  // backend stores absolute paths; expose only the filename via /images/
+  const parts = path.split('/');
+  return `/images/${parts[parts.length - 1]}`;
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+async function refreshDocs(){
+  try{
+    const res = await fetch(`${API}/documents`);
+    const data = await res.json();
+    docItems.innerHTML = '';
+    data.documents.forEach(name => {
+      const el = document.createElement('div');
+      el.className = 'doc-item';
+      el.innerHTML = `<span class="dot"></span><span>${escapeHtml(name)}</span>`;
+      docItems.appendChild(el);
+    });
+  }catch(e){ /* backend not reachable yet */ }
+}
+
+async function sendMessage(){
+  const text = inputEl.value.trim();
+  if(!text) return;
+  inputEl.value = '';
+  sendBtn.disabled = true;
+  addMessage('user', text);
+  const botWrap = addMessage('bot', '');
+  botWrap.querySelector('.bubble').innerHTML = '<span class="typing">thinking…</span>';
+
+  try{
+    const res = await fetch(`${API}/chat`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({message: text})
+    });
+    const data = await res.json();
+    botWrap.querySelector('.bubble').textContent = data.answer;
+    addSources(botWrap, data.sources);
+  }catch(e){
+    botWrap.querySelector('.bubble').textContent = 'Could not reach the backend. Is it running on this address?';
+  }
+  sendBtn.disabled = false;
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+sendBtn.addEventListener('click', sendMessage);
+inputEl.addEventListener('keydown', e => { if(e.key === 'Enter') sendMessage(); });
+
+async function uploadFiles(fileList){
+  const files = Array.from(fileList);
+  if(files.length === 0) return;
+  const form = new FormData();
+  files.forEach(f => form.append('files', f));
+  uploadStatus.textContent = `Indexing ${files.length} file(s)…`;
+  try{
+    const res = await fetch(`${API}/upload`, { method:'POST', body: form });
+    const data = await res.json();
+    const ok = data.results.filter(r => r.status === 'ingested').length;
+    const failed = data.results.filter(r => r.status !== 'ingested');
+    uploadStatus.textContent = `Indexed ${ok}/${files.length}` + (failed.length ? ` — ${failed.length} skipped/failed` : '');
+    refreshDocs();
+  }catch(e){
+    uploadStatus.textContent = 'Upload failed — check backend connection.';
+  }
+}
+
+dropzone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => uploadFiles(fileInput.files));
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  uploadFiles(e.dataTransfer.files);
+});
+
+refreshDocs();
+</script>
+</body>
+</html>

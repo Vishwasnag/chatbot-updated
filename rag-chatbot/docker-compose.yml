@@ -1,0 +1,19 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: rag-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - LLM_PROVIDER=securegpt
+      - SECUREGPT_API_KEY=${SECUREGPT_API_KEY}
+      - SECUREGPT_BASE_URL=${SECUREGPT_BASE_URL}
+      - SECUREGPT_MODEL=${SECUREGPT_MODEL}
+      - SECUREGPT_VISION_MODEL=${SECUREGPT_VISION_MODEL}
+      - USE_VISION_CAPTIONING=true
+      - EMBEDDING_MODEL_NAME=all-MiniLM-L6-v2
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
